@@ -8,7 +8,7 @@ App.register({
     const { w, cw, ch, gap } = Cards.size(ctx.stage, 7);
     const t = Cards.table(ctx.stage, cw, ch, w);
     const X = i => gap + i * (cw + gap);
-    const undoBtn = U.el('button', { class: 'ib', text: '↶', onclick: undo }); ctx.top.insertBefore(undoBtn, ctx.top.lastChild);
+    ctx.button('💡', hint); ctx.button('↶', undo);
     const snap = () => JSON.stringify({ tab, stock, waste, found, moves });
     function save() { hist.push(snap()); if (hist.length > 60) hist.shift(); }
     function undo() { if (!hist.length) return; const s = JSON.parse(hist.pop());
@@ -43,6 +43,19 @@ App.register({
       return false;
     }
     function remove(from, n) { if (from.p === 'waste') waste.pop(); else if (from.p === 'f') found[from.i].pop(); else tab[from.i].splice(-n, n); }
+    function hint() {
+      const cand = [];
+      if (waste.length) cand.push({ cards: [waste[waste.length - 1]], from: { p: 'waste' }, sel: '[data-p="waste"]', free: true });
+      tab.forEach((col, i) => { const k = col.findIndex(c => c.up); if (k < 0) return;
+        for (let j = k; j < col.length; j++) cand.push({ cards: col.slice(j), from: { p: 't', i }, sel: `[data-p="t"][data-i="${i}"][data-k="${j}"]`, free: j === k, hidden: k > 0 }); });
+      let h = cand.find(c => c.cards.length === 1 && canF(c.cards[0]));
+      if (!h) h = cand.find(c => c.free && tab.some((col, i) => !(c.from.p === 't' && c.from.i === i) && col.length && canTab(c.cards[0], col)));
+      if (!h) h = cand.find(c => c.free && c.cards[0].r === 13 && (c.hidden || c.from.p === 'waste') && tab.some(col => !col.length));
+      const el = t.querySelector(h ? h.sel : '[data-p="stock"]:last-of-type');
+      if (!h && !stock.length && !waste.length) { U.toast('No moves left — try ↻'); return; }
+      if (!h) U.toast('Draw from the stock');
+      if (el) { el.classList.add('hint'); setTimeout(() => el.classList.remove('hint'), 1500); }
+    }
     t.addEventListener('click', e => {
       const el = e.target.closest('[data-p]'); if (!el) return;
       const p = el.dataset.p, i = +el.dataset.i;

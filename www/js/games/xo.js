@@ -4,7 +4,7 @@ App.register({
     const b = Array(9).fill(''), L = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
     let turn = 'X', done = false;
     const sz = Math.min(U.fit(ctx.stage), 420);
-    const g = U.el('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: '6px', width: sz + 'px', height: sz + 'px' } });
+    const g = U.el('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gridTemplateRows: 'repeat(3,1fr)', gap: '6px', width: sz + 'px', height: sz + 'px' } });
     const cells = b.map((_, i) => U.el('button', { style: { background: '#262b3d', borderRadius: '12px', fontSize: sz / 5 + 'px', fontWeight: 700 }, onclick: () => move(i, true) }));
     g.append(...cells); ctx.stage.append(g);
     const win = s => { for (const l of L) if (s[l[0]] && s[l[0]] === s[l[1]] && s[l[1]] === s[l[2]]) return s[l[0]]; return s.includes('') ? null : 'draw'; };

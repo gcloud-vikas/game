@@ -8,7 +8,7 @@ App.register({
     const { w, cw, ch, gap } = Cards.size(ctx.stage, 10, 3);
     const t = Cards.table(ctx.stage, cw, ch, w);
     const X = i => gap + i * (cw + gap);
-    const undoBtn = U.el('button', { class: 'ib', text: '↶', onclick: undo }); ctx.top.insertBefore(undoBtn, ctx.top.lastChild);
+    ctx.button('💡', hint); ctx.button('↶', undo);
     const save = () => { hist.push(JSON.stringify({ tab, stock, done, moves })); if (hist.length > 60) hist.shift(); };
     function undo() { if (!hist.length) return; const s = JSON.parse(hist.pop()); tab.splice(0, 10, ...s.tab); stock.splice(0, stock.length, ...s.stock); done = s.done; moves = s.moves; render(); }
     function render() {
@@ -33,6 +33,20 @@ App.register({
       const run = col.slice(-13); if (run[0].r === 13 && runOK(run)) { col.splice(-13); done++; U.toast('Suit complete!'); }
     }
     const flip = () => tab.forEach(col => { if (col.length && !col[col.length - 1].up) col[col.length - 1].up = true; });
+    function hint() {
+      let best = null, bs = -1;
+      tab.forEach((col, i) => {
+        let k = col.length - 1; if (k < 0) return; while (k > 0 && col[k - 1].up && col[k - 1].s === col[k].s && col[k - 1].r === col[k].r + 1) k--;
+        for (let j = k; j < col.length; j++) { const c = col[j];
+          tab.forEach((d, x) => { if (x === i || !d.length) return; const tp = d[d.length - 1]; if (tp.r !== c.r + 1) return;
+            let s = (tp.s === c.s ? 3 : 1) + (j === k && j > 0 && !col[j - 1].up ? 2 : 0) + (j === 0 ? 1 : 0);
+            if (j > k && tp.s !== c.s) s = 0; if (j === k && j > 0 && col[j - 1].up && col[j - 1].r === c.r + 1 && tp.s !== c.s) s = 0;
+            if (s > bs) { bs = s; best = `[data-p="t"][data-i="${i}"][data-k="${j}"]`; } }); }
+      });
+      if (!best && tab.some(c => !c.length)) { U.toast('Move a run into the empty column'); return; }
+      if (!best) { if (stock.length) { U.toast('Deal new cards'); best = '[data-p="stock"]'; } else { U.toast('No moves left — try ↶ or ↻'); return; } }
+      const el = t.querySelector(best); if (el) { el.classList.add('hint'); setTimeout(() => el.classList.remove('hint'), 1500); }
+    }
     t.addEventListener('click', e => {
       const el = e.target.closest('[data-p]'); if (!el) return;
       if (el.dataset.p === 'stock') {

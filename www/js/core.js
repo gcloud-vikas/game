@@ -54,6 +54,7 @@ const MODES = {
   pass4: '👥 4 Players (same phone)',
   s1: '♠ 1 Suit (easy)', s2: '♠♥ 2 Suits', s4: '♠♥♦♣ 4 Suits (hard)',
   easy: 'Easy', medium: 'Medium', hard: 'Hard',
+  jeep: '🚙 Jeep', bike: '🏍️ Dirt bike', monster: '🛻 Monster truck',
 };
 
 const App = {
@@ -124,6 +125,7 @@ const App = {
         i === 0 ? this.play(g, mode) : this.menu();
       },
       alive: true,
+      button: (label, fn) => { const b = U.el('button', { class: 'ib', text: label, onclick: fn }); top.insertBefore(b, top.lastChild); return b; },
     };
     requestAnimationFrame(() => {
       const c = g.start(ctx);

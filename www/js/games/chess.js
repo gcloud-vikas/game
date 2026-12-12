@@ -97,7 +97,7 @@ App.register({
     // UI
     let S = init(), sel = -1, moves = [], last = null, busy = false, over = false;
     const sz = Math.min(U.fit(ctx.stage), 520), cs = sz / 8;
-    const board = U.el('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(8,1fr)', width: sz + 'px', height: sz + 'px', borderRadius: '8px', overflow: 'hidden' } });
+    const board = U.el('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(8,1fr)', gridTemplateRows: 'repeat(8,1fr)', width: sz + 'px', height: sz + 'px', borderRadius: '8px', overflow: 'hidden' } });
     const cells = [];
     for (let i = 0; i < 64; i++) { const d = U.el('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: cs * 0.78 + 'px', position: 'relative' }, onclick: () => tap(i) }); cells.push(d); board.append(d); }
     ctx.stage.append(board);
@@ -132,6 +132,8 @@ App.register({
       if (S.b[i] && W(S.b[i]) === S.w) { sel = i; moves = legal(S).filter(m => m.f === i); } else { sel = -1; moves = []; }
       draw();
     }
+    ctx.button('💡', () => { if (over || busy || (ctx.mode === 'bot' && !S.w)) return; const m = bestMove(S); sel = m.f; moves = legal(S).filter(x => x.f === m.f); draw();
+      cells[m.t].style.background = '#ffd43b'; });
     draw();
   }
 });

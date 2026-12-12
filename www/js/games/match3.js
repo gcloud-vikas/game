@@ -58,6 +58,10 @@ App.register({
       movesLeft--; await resolve(); busy = false; draw();
       if (movesLeft <= 0 && ctx.alive) ctx.over('Out of moves', `Score: ${score}`);
     });
+    let hintPair = null;
+    ctx.button('💡', () => { if (busy) return; for (let i = 0; i < N * N; i++) for (const j of [i + 1, i + N]) { if ((j === i + 1 && i % N === N - 1) || j >= N * N) continue; sw(i, j); const ok = matches().size > 0; sw(i, j);
+      if (ok) { hintPair = [i, j]; draw(); setTimeout(() => { hintPair = null; ctx.alive && draw(); }, 1500); return; } } });
+    const _draw = draw; draw = function () { _draw(); if (hintPair) { g.strokeStyle = '#fff'; g.lineWidth = 4; hintPair.forEach(i => g.strokeRect((i % N) * u + 3, (i / N | 0) * u + 3, u - 6, u - 6)); } };
     draw();
   }
 });

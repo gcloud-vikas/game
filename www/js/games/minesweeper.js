@@ -15,6 +15,9 @@ App.register({
     b.append(...cells);
     const fb = U.el('button', { class: 'ib', style: { marginTop: '10px' }, onclick: () => { flagMode = !flagMode; draw(); } });
     ctx.stage.append(b, fb);
+    ctx.button('💡', () => { if (over) return; if (!mine) { reveal(U.rand(n)); return; }
+      const safe = [...Array(n).keys()].filter(i => !open[i] && !mine[i] && nb(i).some(j => open[j])); const any = safe.length ? safe : [...Array(n).keys()].filter(i => !open[i] && !mine[i]);
+      if (!any.length) return; const i = U.pick(any); flag[i] = false; reveal(i); });
     const NC = ['', '#4dabf7', '#51cf66', '#ff6b6b', '#cc5de8', '#ff922b', '#22b8cf', '#eee', '#aaa'];
     function draw() {
       cells.forEach((c, i) => {

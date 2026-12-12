@@ -13,7 +13,7 @@ App.register({
     for (const i of U.shuffle([...Array(81).keys()])) { if (removed >= holes) break; const v = puz[i]; puz[i] = 0; if (solve(puz.slice(), 2) !== 1) puz[i] = v; else removed++; }
     const g = puz.slice(); let sel = -1, mistakes = 0, notes = false; const nt = Array.from({ length: 81 }, () => new Set());
     const sz = Math.min(ctx.stage.clientWidth - 16, ctx.stage.clientHeight - 140, 480);
-    const board = U.el('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(9,1fr)', width: sz + 'px', height: sz + 'px', border: '2px solid #aab' } });
+    const board = U.el('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(9,1fr)', gridTemplateRows: 'repeat(9,1fr)', width: sz + 'px', height: sz + 'px', border: '2px solid #aab' } });
     const cells = g.map((_, i) => U.el('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: sz / 16 + 'px',
       borderRight: (i % 9 === 2 || i % 9 === 5) ? '2px solid #aab' : '1px solid #445', borderBottom: ((i / 9 | 0) === 2 || (i / 9 | 0) === 5) ? '2px solid #aab' : '1px solid #445' }, onclick: () => { sel = i; draw(); } }));
     board.append(...cells);
@@ -21,7 +21,9 @@ App.register({
     for (let v = 1; v <= 9; v++) pad.append(U.el('button', { class: 'ib', style: { fontSize: '20px', width: sz / 10.5 + 'px', padding: '10px 0' }, text: v, onclick: () => put(v) }));
     const tools = U.el('div', { class: 'row', style: { marginTop: '6px' } });
     const nb = U.el('button', { class: 'ib', text: '✏️ Notes: off', onclick: () => { notes = !notes; nb.textContent = '✏️ Notes: ' + (notes ? 'on' : 'off'); } });
-    tools.append(U.el('button', { class: 'ib', text: '⌫ Erase', onclick: () => put(0) }), nb);
+    tools.append(U.el('button', { class: 'ib', text: '⌫ Erase', onclick: () => put(0) }), nb, U.el('button', { class: 'ib', text: '💡 Hint', onclick: () => {
+      if (sel < 0 || puz[sel] || g[sel] === full[sel]) { const e = g.map((v, i) => v === full[i] ? -1 : i).filter(i => i >= 0); if (!e.length) return; sel = U.pick(e); }
+      const n = notes; notes = false; put(full[sel]); notes = n; } }));
     ctx.stage.append(board, pad, tools);
     function put(v) {
       if (sel < 0 || puz[sel]) return;

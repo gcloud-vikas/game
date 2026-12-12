@@ -30,7 +30,11 @@ App.register({
     function render() {
       opp.innerHTML = '';
       for (let p = 0; p < N; p++) if (!(ctx.mode === 'pass' ? p === cur : p === 0))
-        opp.append(U.el('div', { style: { background: p === cur ? '#4a6cf7' : '#2a2e3e', padding: '8px 12px', borderRadius: '10px' }, text: `${names[p]}: ${hands[p].length} 🂠` }));
+        { const n = hands[p].length, fan = U.el('div', { style: { position: 'relative', height: '50px', width: Math.min(n, 14) * 10 + 26 + 'px', margin: '4px auto' } });
+          for (let k = 0; k < Math.min(n, 14); k++) fan.append(U.el('div', { style: { position: 'absolute', left: k * 10 + 'px', top: 0, width: '34px', height: '50px', borderRadius: '6px', border: '2px solid #fff',
+            background: 'repeating-linear-gradient(45deg,#222 0 4px,#c62828 4px 8px)', transform: `rotate(${(k - Math.min(n, 14) / 2) * 3}deg)` } }));
+          opp.append(U.el('div', { style: { background: p === cur ? '#4a6cf7' : '#2a2e3e', padding: '8px 12px', borderRadius: '12px', textAlign: 'center', minWidth: '96px' } },
+            [U.el('div', { text: names[p], style: { fontSize: '15px' } }), fan, U.el('div', { text: n + (n === 1 ? ' card — ONE!' : ' cards'), style: { fontSize: '15px', fontWeight: 700, color: n === 1 ? '#ffd43b' : '#fff' } })])); }
       mid.innerHTML = '';
       mid.append(U.el('button', { style: { width: '70px', height: '100px', borderRadius: '10px', background: '#222', border: '3px solid #fff', fontSize: '14px' }, text: drew ? 'Pass' : 'Draw', onclick: () => { if (!humanTurn()) return; drew ? endTurn() : humanDraw(); } }),
         cardEl(top(), true), U.el('div', { style: { width: '26px', height: '26px', borderRadius: '50%', background: C[color], border: '2px solid #fff' } }));
