@@ -1,0 +1,9 @@
+{
+  "appId": "com.vikas.gamebox",
+  "appName": "Game Box",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  }
+}
