@@ -47,22 +47,29 @@ App.register({
       if (!best) { if (stock.length) { U.toast('Deal new cards'); best = '[data-p="stock"]'; } else { U.toast('No moves left — try ↶ or ↻'); return; } }
       const el = t.querySelector(best); if (el) { el.classList.add('hint'); setTimeout(() => el.classList.remove('hint'), 1500); }
     }
-    t.addEventListener('click', e => {
-      const el = e.target.closest('[data-p]'); if (!el) return;
-      if (el.dataset.p === 'stock') {
-        if (!stock.length) return;
-        if (tab.some(c => !c.length)) { U.toast('Fill every empty column before dealing'); return; }
-        save(); tab.forEach((col, i) => { const c = stock.pop(); c.up = true; col.push(c); }); tab.forEach((_, i) => check(i)); moves++; render(); return;
-      }
-      const i = +el.dataset.i, k = +el.dataset.k; if (k < 0) return;
-      const cards = tab[i].slice(k); if (!runOK(cards)) { el.animate([{ transform: 'translateX(-3px)' }, { transform: 'translateX(3px)' }, { transform: 'none' }], 200); return; }
-      const c = cards[0]; let dest = -1;
-      const opts = [...tab.keys()].filter(j => j !== i);
-      dest = opts.find(j => tab[j].length && tab[j][tab[j].length - 1].r === c.r + 1 && tab[j][tab[j].length - 1].s === c.s);
-      if (dest == null) dest = opts.find(j => tab[j].length && tab[j][tab[j].length - 1].r === c.r + 1);
-      if (dest == null && k > 0) dest = opts.find(j => !tab[j].length);
-      if (dest == null) { el.animate([{ transform: 'translateX(-3px)' }, { transform: 'translateX(3px)' }, { transform: 'none' }], 200); return; }
-      save(); tab[i].splice(k); tab[dest].push(...cards); check(dest); flip(); moves++; render();
+    function deal() {
+      if (!stock.length) return;
+      if (tab.some(c => !c.length)) { U.toast('Fill every empty column before dealing'); return; }
+      save(); tab.forEach(col => { const c = stock.pop(); c.up = true; col.push(c); }); tab.forEach((_, i) => check(i)); moves++; render();
+    }
+    Cards.interact(t, {
+      render,
+      pick(el) { if (el.dataset.p !== 't' || el.classList.contains('slot')) return null; const i = +el.dataset.i, k = +el.dataset.k; const cards = tab[i].slice(k); return runOK(cards) ? { cards, from: { i, k } } : null; },
+      elsOf: s => [...t.querySelectorAll(`.card[data-p="t"][data-i="${s.from.i}"]`)].filter(e => +e.dataset.k >= s.from.k),
+      same: (a, b) => a.from.i === b.from.i && a.from.k === b.from.k,
+      targetOfEl: el => el.dataset.p === 't' ? { i: +el.dataset.i } : null,
+      targetAt: (x, y) => ({ i: Math.max(0, Math.min(9, Math.floor(x / (cw + gap)))) }),
+      canTo(s, d) { if (d.i === s.from.i) return false; const col = tab[d.i]; return col.length ? col[col.length - 1].r === s.cards[0].r + 1 : true; },
+      moveTo(s, d) { save(); tab[s.from.i].splice(s.from.k); tab[d.i].push(...s.cards); check(d.i); flip(); moves++; render(); },
+      auto(s) {
+        const c = s.cards[0], opts = [...tab.keys()].filter(j => j !== s.from.i);
+        let d = opts.find(j => tab[j].length && tab[j][tab[j].length - 1].r === c.r + 1 && tab[j][tab[j].length - 1].s === c.s);
+        if (d == null) d = opts.find(j => tab[j].length && tab[j][tab[j].length - 1].r === c.r + 1);
+        if (d == null && s.from.k > 0) d = opts.find(j => !tab[j].length);
+        if (d == null) return false; this.moveTo(s, { i: d }); return true;
+      },
+      dests(s) { return [...tab.keys()].filter(i => this.canTo(s, { i })).map(i => tab[i].length ? t.querySelector(`.card[data-p="t"][data-i="${i}"][data-k="${tab[i].length - 1}"]`) : t.querySelector(`.slot[data-p="t"][data-i="${i}"]`)).filter(Boolean); },
+      other(el) { if (el.dataset.p !== 'stock') return false; deal(); return true; },
     });
     render();
     const ro = new ResizeObserver(() => render()); ro.observe(t);

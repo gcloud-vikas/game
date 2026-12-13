@@ -94,30 +94,55 @@ App.register({
       for (const m of ms) { const v = -search(apply(s, m), 2, -1e9, -bv); if (v > bv) { bv = v; best = m; } }
       return best;
     }
-    // UI
-    let S = init(), sel = -1, moves = [], last = null, busy = false, over = false;
-    const sz = Math.min(U.fit(ctx.stage), 520), cs = sz / 8;
-    const board = U.el('div', { style: { display: 'grid', gridTemplateColumns: `repeat(8,${cs}px)`, gridTemplateRows: `repeat(8,${cs}px)`, width: sz + 'px', height: sz + 'px', borderRadius: '8px', overflow: 'hidden' } });
-    const cells = [];
-    for (let i = 0; i < 64; i++) { const d = U.el('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: cs * 0.78 + 'px', position: 'relative', lineHeight: 1, overflow: 'hidden' }, onclick: () => tap(i) }); cells.push(d); board.append(d); }
-    ctx.stage.append(board);
-    const GL = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
+    // UI — drawn on a canvas so phone fonts can't change square sizes
+    let S = init(), sel = -1, moves = [], last = null, busy = false, over = false, hintSq = -1;
+    const sz = Math.floor(Math.min(U.fit(ctx.stage), 520) / 8) * 8, cs = sz / 8;
+    const cv = U.el('canvas', { width: sz * 2, height: sz * 2, style: { width: sz + 'px', height: sz + 'px', borderRadius: '8px' } });
+    const g = cv.getContext('2d'); g.scale(2, 2); ctx.stage.append(cv);
+    cv.addEventListener('pointerdown', e => { const { x, y } = U.pos(e, cv); const c = Math.floor(x / cs), r = Math.floor(y / cs); if (c >= 0 && c < 8 && r >= 0 && r < 8) tap(r * 8 + c); });
+    const PATH = {
+      p: [[.32, .8], [.42, .54], [.58, .54], [.68, .8]],
+      r: [[.32, .8], [.34, .42], [.27, .42], [.27, .22], [.36, .22], [.36, .3], [.45, .3], [.45, .22], [.55, .22], [.55, .3], [.64, .3], [.64, .22], [.73, .22], [.73, .42], [.66, .42], [.68, .8]],
+      n: [[.3, .8], [.72, .8], [.7, .56], [.64, .42], [.67, .3], [.6, .2], [.5, .14], [.46, .2], [.35, .27], [.22, .44], [.28, .52], [.4, .46], [.36, .58], [.3, .68]],
+      b: [[.36, .8], [.44, .6], [.56, .6], [.64, .8]],
+      q: [[.34, .8], [.4, .58], [.28, .58], [.22, .26], [.37, .44], [.41, .18], [.5, .4], [.59, .18], [.63, .44], [.78, .26], [.72, .58], [.6, .58], [.66, .8]],
+      k: [[.34, .8], [.4, .58], [.3, .58], [.27, .32], [.73, .32], [.7, .58], [.6, .58], [.66, .8]],
+    };
+    function piece(p, x, y) {
+      const t = p.toLowerCase(), wh = W(p), fill = wh ? '#fbfbfb' : '#262626', line = wh ? '#1b1b1b' : '#e9e9e9';
+      g.save(); g.translate(x, y); g.scale(cs, cs); g.lineWidth = 0.035; g.lineJoin = 'round'; g.fillStyle = fill; g.strokeStyle = wh ? '#1b1b1b' : '#000';
+      const poly = pts => { g.beginPath(); pts.forEach(([a, b], k) => k ? g.lineTo(a, b) : g.moveTo(a, b)); g.closePath(); g.fill(); g.stroke(); };
+      const circ = (a, b, r) => { g.beginPath(); g.arc(a, b, r, 0, 7); g.fill(); g.stroke(); };
+      g.beginPath(); g.roundRect(.2, .79, .6, .1, .03); g.fill(); g.stroke();
+      poly(PATH[t]);
+      if (t === 'p') { g.beginPath(); g.ellipse(.5, .54, .15, .04, 0, 0, 7); g.fill(); g.stroke(); circ(.5, .38, .13); }
+      if (t === 'b') { g.beginPath(); g.ellipse(.5, .42, .14, .2, 0, 0, 7); g.fill(); g.stroke(); circ(.5, .18, .05); g.strokeStyle = line; g.beginPath(); g.moveTo(.47, .36); g.lineTo(.57, .46); g.stroke(); }
+      if (t === 'q') { [[.22, .26], [.41, .18], [.59, .18], [.78, .26]].forEach(([a, b]) => circ(a, b, .045)); circ(.5, .36, .045); }
+      if (t === 'k') { g.fillRect(.465, .08, .07, .24); g.strokeRect(.465, .08, .07, .24); g.fillRect(.39, .14, .22, .065); g.strokeRect(.39, .14, .22, .065); }
+      if (t === 'n') { g.fillStyle = line; g.beginPath(); g.arc(.5, .27, .03, 0, 7); g.fill(); }
+      if (t !== 'n' && t !== 'p') { g.strokeStyle = line; g.lineWidth = .025; g.beginPath(); g.moveTo(.36, .7); g.lineTo(.64, .7); g.stroke(); }
+      g.restore();
+    }
     function draw() {
       const chk = inCheck(S, S.w) ? kingSq(S.b, S.w) : -1;
       for (let i = 0; i < 64; i++) {
-        const d = cells[i], p = S.b[i], light = ((i >> 3) + (i & 7)) % 2 === 0;
+        const r = i >> 3, c = i & 7, light = (r + c) % 2 === 0;
         let bg = light ? '#ecd9b9' : '#ae8a68';
         if (last && (i === last.f || i === last.t)) bg = light ? '#f5f08a' : '#d7c25a';
-        if (i === sel) bg = '#7fc97f'; if (i === chk) bg = '#ff6b6b';
-        d.style.background = bg;
-        d.innerHTML = p ? `<span style="pointer-events:none;line-height:1;color:${W(p) ? '#fff' : '#111'};text-shadow:0 0 2px ${W(p) ? '#000' : '#fff8'},0 0 1px #000">${GL[p.toLowerCase()]}︎</span>` : '';
-        if (moves.some(m => m.t === i)) d.append(U.el('div', { style: { position: 'absolute', width: '30%', height: '30%', borderRadius: '50%', background: '#0006', pointerEvents: 'none' } }));
+        if (i === sel) bg = '#7fc97f'; if (i === hintSq) bg = '#ffd43b'; if (i === chk) bg = '#ff6b6b';
+        g.fillStyle = bg; g.fillRect(c * cs, r * cs, cs, cs);
+        if (c === 0) { g.fillStyle = light ? '#ae8a68' : '#ecd9b9'; g.font = `bold ${cs * .2}px sans-serif`; g.textAlign = 'left'; g.textBaseline = 'top'; g.fillText(8 - r, c * cs + 2, r * cs + 2); }
+        if (r === 7) { g.fillStyle = light ? '#ae8a68' : '#ecd9b9'; g.font = `bold ${cs * .2}px sans-serif`; g.textAlign = 'right'; g.textBaseline = 'bottom'; g.fillText('abcdefgh'[c], c * cs + cs - 2, r * cs + cs - 1); }
+        if (S.b[i]) piece(S.b[i], c * cs, r * cs);
+        if (moves.some(m => m.t === i)) { g.fillStyle = '#0005'; g.beginPath();
+          if (S.b[i]) { g.lineWidth = cs * .08; g.strokeStyle = '#0005'; g.arc(c * cs + cs / 2, r * cs + cs / 2, cs * .44, 0, 7); g.stroke(); }
+          else { g.arc(c * cs + cs / 2, r * cs + cs / 2, cs * .15, 0, 7); g.fill(); } }
       }
       const side = S.w ? 'White' : 'Black';
-      ctx.status(ctx.mode === 'bot' ? (S.w ? 'Your move (White)' : 'Bot thinking…') : side + ' to move' + (chk >= 0 ? ' — check!' : ''));
+      ctx.status(ctx.mode === 'bot' ? (S.w ? 'Your move (White)' + (chk >= 0 ? ' — check!' : '') : 'Bot thinking…') : side + ' to move' + (chk >= 0 ? ' — check!' : ''));
     }
     function doMove(m) {
-      S = apply(S, m); last = m; sel = -1; moves = []; draw();
+      S = apply(S, m); last = m; sel = -1; moves = []; hintSq = -1; draw();
       const lm = legal(S);
       if (!lm.length) { over = true; const chk = inCheck(S, S.w);
         ctx.over(chk ? (ctx.mode === 'bot' ? (S.w ? 'Bot wins — checkmate' : 'Checkmate — you win!') : 'Checkmate! ' + (S.w ? 'Black' : 'White') + ' wins') : 'Stalemate — draw');
@@ -126,14 +151,13 @@ App.register({
       if (ctx.mode === 'bot' && !S.w) { busy = true; setTimeout(() => { if (!ctx.alive) return; const bm = bestMove(S); busy = false; doMove(bm); }, 60); }
     }
     function tap(i) {
-      if (over || busy || (ctx.mode === 'bot' && !S.w)) return;
+      if (over || busy || (ctx.mode === 'bot' && !S.w)) return; hintSq = -1;
       const m = moves.find(m => m.t === i);
       if (m) return doMove(m);
       if (S.b[i] && W(S.b[i]) === S.w) { sel = i; moves = legal(S).filter(m => m.f === i); } else { sel = -1; moves = []; }
       draw();
     }
-    ctx.button('💡', () => { if (over || busy || (ctx.mode === 'bot' && !S.w)) return; const m = bestMove(S); sel = m.f; moves = legal(S).filter(x => x.f === m.f); draw();
-      cells[m.t].style.background = '#ffd43b'; });
+    ctx.button('💡', () => { if (over || busy || (ctx.mode === 'bot' && !S.w)) return; const m = bestMove(S); sel = m.f; moves = legal(S).filter(x => x.f === m.f); hintSq = m.t; draw(); });
     draw();
   }
 });

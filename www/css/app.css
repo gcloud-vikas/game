@@ -37,3 +37,5 @@ canvas{touch-action:none;display:block}
 .bar{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:12px}
 #splash{position:fixed;inset:0;background:#04101c;display:flex;align-items:center;justify-content:center;z-index:100;transition:opacity .5s}
 #splash img{width:100%;height:100%;object-fit:contain}
+.card.dest,.slot.dest{outline:4px solid #51cf66;outline-offset:-2px}
+.table-wrap{touch-action:none}

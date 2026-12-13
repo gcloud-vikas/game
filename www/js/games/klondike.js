@@ -29,7 +29,7 @@ App.register({
         if (need > avail && need > 0) { const f = avail / need; dUp *= f; dDn *= f; }
         let y = y0; col.forEach((c, k) => { t.append(Cards.el(c, X(i), y, c.up ? { p: 't', i, k } : {})); y += c.up ? dUp : dDn; });
       });
-      ctx.status(`Moves: ${moves}   Stock: ${stock.length}   (tap a card to move it)`);
+      ctx.status(`Moves: ${moves}   Stock: ${stock.length}   (tap a card, then where it goes)`);
       if (!won && found.every(f => f.length === 13) && (won = true)) ctx.over('You win! 🎉', `Solved in ${moves} moves`);
     }
     const canTab = (c, col) => col.length ? (col[col.length - 1].up && col[col.length - 1].r === c.r + 1 && Cards.red(col[col.length - 1].s) !== Cards.red(c.s)) : c.r === 13;
@@ -56,15 +56,35 @@ App.register({
       if (!h) U.toast('Draw from the stock');
       if (el) { el.classList.add('hint'); setTimeout(() => el.classList.remove('hint'), 1500); }
     }
-    t.addEventListener('click', e => {
-      const el = e.target.closest('[data-p]'); if (!el) return;
-      const p = el.dataset.p, i = +el.dataset.i;
-      if (p === 'stock') { save(); if (stock.length) { const c = stock.pop(); c.up = true; waste.push(c); } else { while (waste.length) { const c = waste.pop(); c.up = false; stock.push(c); } } moves++; render(); return; }
-      let cards, from = { p, i };
-      if (p === 'waste') { if (!waste.length) return; cards = [waste[waste.length - 1]]; }
-      else if (p === 'f') { if (!found[i].length) return; cards = [found[i][found[i].length - 1]]; }
-      else { const k = +el.dataset.k; if (k < 0) return; cards = tab[i].slice(k); }
-      if (tryMove(cards, from)) { flip(); moves++; render(); } else { el.animate([{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], 200); }
+    const TOP = 8;
+    const ui = Cards.interact(t, {
+      render,
+      pick(el) {
+        if (el.classList.contains('slot')) return null;
+        const p = el.dataset.p, i = +el.dataset.i;
+        if (p === 'waste' && waste.length) return { cards: [waste[waste.length - 1]], from: { p } };
+        if (p === 'f' && found[i].length) return { cards: [found[i][found[i].length - 1]], from: { p, i } };
+        if (p === 't' && +el.dataset.k >= 0) { const k = +el.dataset.k; return { cards: tab[i].slice(k), from: { p, i, k } }; }
+        return null;
+      },
+      elsOf(s) {
+        if (s.from.p === 'waste') return [t.querySelector('.card[data-p="waste"]')].filter(Boolean);
+        if (s.from.p === 'f') return [t.querySelector(`.card[data-p="f"][data-i="${s.from.i}"]`)].filter(Boolean);
+        return [...t.querySelectorAll(`.card[data-p="t"][data-i="${s.from.i}"]`)].filter(e => +e.dataset.k >= s.from.k);
+      },
+      same: (a, b) => a.from.p === b.from.p && a.from.i === b.from.i && a.from.k === b.from.k,
+      targetOfEl(el) { const p = el.dataset.p; if (p === 't') return { p, i: +el.dataset.i }; if (p === 'f') return { p }; return null; },
+      targetAt(x, y) { const col = Math.max(0, Math.min(6, Math.floor(x / (cw + gap)))); if (y < TOP + ch + 6) return col >= 3 ? { p: 'f' } : null; return { p: 't', i: col }; },
+      canTo(s, d) { const c = s.cards[0];
+        if (d.p === 'f') return s.cards.length === 1 && s.from.p !== 'f' && canF(c);
+        return !(s.from.p === 't' && s.from.i === d.i) && canTab(c, tab[d.i]); },
+      moveTo(s, d) { save(); remove(s.from, s.cards.length); if (d.p === 'f') found[s.cards[0].s].push(s.cards[0]); else tab[d.i].push(...s.cards); flip(); moves++; render(); },
+      auto(s) { if (tryMove(s.cards, s.from)) { flip(); moves++; render(); return true; } return false; },
+      dests(s) { const out = [];
+        if (this.canTo(s, { p: 'f' })) { const f = found[s.cards[0].s]; out.push(f.length ? t.querySelector(`.card[data-p="f"][data-i="${s.cards[0].s}"]`) : t.querySelector(`.slot[data-p="f"][data-i="${s.cards[0].s}"]`)); }
+        tab.forEach((col, i) => { if (this.canTo(s, { p: 't', i })) out.push(col.length ? t.querySelector(`.card[data-p="t"][data-i="${i}"][data-k="${col.length - 1}"]`) : t.querySelector(`.slot[data-p="t"][data-i="${i}"]`)); });
+        return out.filter(Boolean); },
+      other(el) { if (el.dataset.p !== 'stock') return false; save(); if (stock.length) { const c = stock.pop(); c.up = true; waste.push(c); } else { while (waste.length) { const c = waste.pop(); c.up = false; stock.push(c); } } moves++; render(); return true; },
     });
     render();
     const ro = new ResizeObserver(() => render()); ro.observe(t);

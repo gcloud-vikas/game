@@ -29,7 +29,49 @@ const Cards = {
   table(stage, cw, ch, w) {
     const t = U.el('div', { style: { position: 'relative', width: w + 'px', height: '100%', '--cw': cw + 'px', '--ch': ch + 'px' } });
     t.style.setProperty('--cw', cw + 'px'); t.style.setProperty('--ch', ch + 'px');
-    stage.style.justifyContent = 'flex-start'; stage.style.background = '#0f5132';
+    stage.style.justifyContent = 'flex-start'; stage.style.background = '#0f5132'; t.style.touchAction = 'none';
     stage.append(t); return t;
   },
+};
+
+// Card interaction: tap a card to select it (its legal destinations glow green), then tap where it should go.
+// Tap the selected card again to send it to the best spot automatically. Or drag cards straight to a column.
+Cards.interact = (t, o) => {
+  let sel = null, start = null, drag = null;
+  const clear = () => { sel = null; t.querySelectorAll('.sel,.dest').forEach(e => e.classList.remove('sel', 'dest')); };
+  const mark = () => { if (!sel) return; o.elsOf(sel).forEach(e => e.classList.add('sel')); o.dests(sel).forEach(e => e && e.classList.add('dest')); };
+  const shake = el => el && el.animate([{ transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], 200);
+  t.addEventListener('pointerdown', e => {
+    const el = e.target.closest('[data-p]'); if (!el) return;
+    start = { x: e.clientX, y: e.clientY, el, s: o.pick(el), id: e.pointerId }; drag = null;
+  });
+  t.addEventListener('pointermove', e => {
+    if (!start || !start.s) return;
+    const dx = e.clientX - start.x, dy = e.clientY - start.y;
+    if (!drag && Math.hypot(dx, dy) > 10) {
+      clear(); drag = { els: o.elsOf(start.s) };
+      try { t.setPointerCapture(start.id); } catch (_) { }
+      drag.els.forEach((x, k) => { x.style.transition = 'none'; x.style.zIndex = 200 + k; x.style.boxShadow = '0 8px 16px #0008'; });
+    }
+    if (drag) drag.els.forEach(x => x.style.transform = `translate(${dx}px,${dy}px)`);
+  });
+  const end = e => {
+    if (!start) return; const s = start; start = null;
+    if (drag) {
+      drag = null; const r = t.getBoundingClientRect(), dest = o.targetAt(e.clientX - r.left, e.clientY - r.top);
+      if (dest && o.canTo(s.s, dest)) o.moveTo(s.s, dest); else o.render();
+      return;
+    }
+    if (o.other && o.other(s.el)) { clear(); return; }
+    if (sel) {
+      if (s.s && o.same(sel, s.s)) { const cur = sel; clear(); if (!o.auto(cur)) shake(s.el); return; }
+      const dest = o.targetOfEl(s.el);
+      if (dest && o.canTo(sel, dest)) { const cur = sel; clear(); o.moveTo(cur, dest); return; }
+    }
+    clear();
+    if (s.s) { sel = s.s; mark(); if (!o.dests(sel).length) { shake(s.el); } }
+  };
+  t.addEventListener('pointerup', end);
+  t.addEventListener('pointercancel', () => { if (drag) { drag = null; o.render(); } start = null; });
+  return { clear };
 };
