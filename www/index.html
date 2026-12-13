@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#14161f">
-<title>Game Box</title>
+<meta name="theme-color" content="#04101c">
+<title>GameBox</title>
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
 <div id="app"></div>
+<div id="splash"><img src="img/splash.jpg" alt=""></div>
 <script src="js/core.js"></script>
 <script src="js/games/xo.js"></script>
 <script src="js/games/chess.js"></script>
@@ -39,6 +40,6 @@
 <script src="js/games/hillracer.js"></script>
 <script src="js/games/minigolf.js"></script>
 <script src="js/games/snake.js"></script>
-<script>App.boot();</script>
+<script>App.boot(); setTimeout(() => { const s = document.getElementById('splash'); s.style.opacity = 0; setTimeout(() => s.remove(), 500); }, 1600);</script>
 </body>
 </html>

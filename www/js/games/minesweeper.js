@@ -7,7 +7,7 @@ App.register({
     const cnt = i => nb(i).filter(j => mine[j]).length;
     const cs = Math.floor(Math.min((ctx.stage.clientWidth - 16) / C, (ctx.stage.clientHeight - 70) / R));
     const b = U.el('div', { style: { display: 'grid', gridTemplateColumns: `repeat(${C},${cs}px)`, gap: '2px' } });
-    const cells = [...Array(n)].map((_, i) => U.el('div', { style: { height: cs + 'px', borderRadius: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: cs * 0.55 + 'px' } }));
+    const cells = [...Array(n)].map((_, i) => U.el('div', { style: { height: cs + 'px', borderRadius: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: cs * 0.55 + 'px', lineHeight: 1, overflow: 'hidden' } }));
     cells.forEach((c, i) => { let t = null, long = false;
       c.addEventListener('pointerdown', () => { long = false; t = setTimeout(() => { long = true; toggleFlag(i); }, 380); });
       c.addEventListener('pointerup', () => { clearTimeout(t); if (!long) flagMode ? toggleFlag(i) : reveal(i); });

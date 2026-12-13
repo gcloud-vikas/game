@@ -1,6 +1,6 @@
 {
-  "appId": "com.vikas.gamebox",
-  "appName": "Game Box",
+  "appId": "com.vi6games.gamebox",
+  "appName": "GameBox",
   "webDir": "www",
   "android": {
     "allowMixedContent": false,

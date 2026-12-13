@@ -4,8 +4,8 @@ App.register({
     const N = 4; let g = Array(16).fill(0), score = 0, won = false, dead = false;
     const COL = { 0: '#3a3f52', 2: '#eee4da', 4: '#ede0c8', 8: '#f2b179', 16: '#f59563', 32: '#f67c5f', 64: '#f65e3b', 128: '#edcf72', 256: '#edcc61', 512: '#edc850', 1024: '#edc53f', 2048: '#edc22e' };
     const sz = Math.min(U.fit(ctx.stage), 440);
-    const b = U.el('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gridTemplateRows: 'repeat(4,1fr)', gap: '8px', padding: '8px', width: sz + 'px', height: sz + 'px', background: '#2a2e3e', borderRadius: '12px', touchAction: 'none' } });
-    const cells = g.map(() => U.el('div', { style: { borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800 } }));
+    const b = U.el('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(4,minmax(0,1fr))', gridTemplateRows: 'repeat(4,minmax(0,1fr))', gap: '8px', padding: '8px', width: sz + 'px', height: sz + 'px', background: '#2a2e3e', borderRadius: '12px', touchAction: 'none' } });
+    const cells = g.map(() => U.el('div', { style: { borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, lineHeight: 1, overflow: 'hidden' } }));
     b.append(...cells); ctx.stage.append(b);
     const add = () => { const e = g.map((v, i) => v ? -1 : i).filter(i => i >= 0); if (e.length) g[U.pick(e)] = Math.random() < 0.9 ? 2 : 4; };
     function draw() { g.forEach((v, i) => { const c = cells[i]; c.textContent = v || ''; c.style.background = COL[v] || '#3c3a32'; c.style.color = v > 4 ? '#fff' : '#776e65'; c.style.fontSize = sz / (v >= 1024 ? 9 : v >= 128 ? 7.5 : 6) + 'px'; });

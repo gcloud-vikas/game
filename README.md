@@ -1,4 +1,4 @@
-# Game Box
+# GameBox
 
 An offline, ad-free Android app with many games in one place. It saves nothing: no levels, accounts or leaderboards, and every launch starts fresh.
 

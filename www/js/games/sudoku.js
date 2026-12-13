@@ -13,8 +13,8 @@ App.register({
     for (const i of U.shuffle([...Array(81).keys()])) { if (removed >= holes) break; const v = puz[i]; puz[i] = 0; if (solve(puz.slice(), 2) !== 1) puz[i] = v; else removed++; }
     const g = puz.slice(); let sel = -1, mistakes = 0, notes = false; const nt = Array.from({ length: 81 }, () => new Set());
     const sz = Math.min(ctx.stage.clientWidth - 16, ctx.stage.clientHeight - 140, 480);
-    const board = U.el('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(9,1fr)', gridTemplateRows: 'repeat(9,1fr)', width: sz + 'px', height: sz + 'px', border: '2px solid #aab' } });
-    const cells = g.map((_, i) => U.el('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: sz / 16 + 'px',
+    const board = U.el('div', { style: { display: 'grid', gridTemplateColumns: `repeat(9,${(sz - 4) / 9}px)`, gridTemplateRows: `repeat(9,${(sz - 4) / 9}px)`, width: sz + 'px', height: sz + 'px', border: '2px solid #aab' } });
+    const cells = g.map((_, i) => U.el('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: sz / 16 + 'px', lineHeight: 1, overflow: 'hidden',
       borderRight: (i % 9 === 2 || i % 9 === 5) ? '2px solid #aab' : '1px solid #445', borderBottom: ((i / 9 | 0) === 2 || (i / 9 | 0) === 5) ? '2px solid #aab' : '1px solid #445' }, onclick: () => { sel = i; draw(); } }));
     board.append(...cells);
     const pad = U.el('div', { class: 'row', style: { marginTop: '10px', gap: '6px' } });

@@ -97,9 +97,9 @@ App.register({
     // UI
     let S = init(), sel = -1, moves = [], last = null, busy = false, over = false;
     const sz = Math.min(U.fit(ctx.stage), 520), cs = sz / 8;
-    const board = U.el('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(8,1fr)', gridTemplateRows: 'repeat(8,1fr)', width: sz + 'px', height: sz + 'px', borderRadius: '8px', overflow: 'hidden' } });
+    const board = U.el('div', { style: { display: 'grid', gridTemplateColumns: `repeat(8,${cs}px)`, gridTemplateRows: `repeat(8,${cs}px)`, width: sz + 'px', height: sz + 'px', borderRadius: '8px', overflow: 'hidden' } });
     const cells = [];
-    for (let i = 0; i < 64; i++) { const d = U.el('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: cs * 0.78 + 'px', position: 'relative' }, onclick: () => tap(i) }); cells.push(d); board.append(d); }
+    for (let i = 0; i < 64; i++) { const d = U.el('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: cs * 0.78 + 'px', position: 'relative', lineHeight: 1, overflow: 'hidden' }, onclick: () => tap(i) }); cells.push(d); board.append(d); }
     ctx.stage.append(board);
     const GL = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
     function draw() {
@@ -110,8 +110,8 @@ App.register({
         if (last && (i === last.f || i === last.t)) bg = light ? '#f5f08a' : '#d7c25a';
         if (i === sel) bg = '#7fc97f'; if (i === chk) bg = '#ff6b6b';
         d.style.background = bg;
-        d.innerHTML = p ? `<span style="color:${W(p) ? '#fff' : '#111'};text-shadow:0 0 2px ${W(p) ? '#000' : '#fff8'},0 0 1px #000">${GL[p.toLowerCase()]}︎</span>` : '';
-        if (moves.some(m => m.t === i)) d.append(U.el('div', { style: { position: 'absolute', width: '30%', height: '30%', borderRadius: '50%', background: '#0006' } }));
+        d.innerHTML = p ? `<span style="pointer-events:none;line-height:1;color:${W(p) ? '#fff' : '#111'};text-shadow:0 0 2px ${W(p) ? '#000' : '#fff8'},0 0 1px #000">${GL[p.toLowerCase()]}︎</span>` : '';
+        if (moves.some(m => m.t === i)) d.append(U.el('div', { style: { position: 'absolute', width: '30%', height: '30%', borderRadius: '50%', background: '#0006', pointerEvents: 'none' } }));
       }
       const side = S.w ? 'White' : 'Black';
       ctx.status(ctx.mode === 'bot' ? (S.w ? 'Your move (White)' : 'Bot thinking…') : side + ' to move' + (chk >= 0 ? ' — check!' : ''));

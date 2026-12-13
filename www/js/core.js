@@ -90,7 +90,7 @@ const App = {
         [U.el('div', { class: 'em', text: g.icon }), U.el('div', { class: 'nm', text: g.name })])));
       sc.append(grid);
     }
-    this.root.append(U.el('div', { class: 'top' }, [U.el('h1', { text: '🎮 Game Box' })]), sc);
+    this.root.append(U.el('div', { class: 'top' }, [U.el('h1', { text: '🎮 GameBox' })]), sc);
   },
 
   async choose(g) {
